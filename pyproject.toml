@@ -1,0 +1,52 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "kafkaproto"
+version = "1.0.0"
+description = "Kafka (SASL/SCRAM, TLS) with Protobuf messages from a .desc file - a library for test frameworks"
+readme = "README.md"
+requires-python = ">=3.14"
+authors = [{ name = "piotr.michalowski" }]
+keywords = ["kafka", "protobuf", "testing", "scram", "strimzi", "jaeger", "opentelemetry"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Testing",
+    "Typing :: Typed",
+]
+dependencies = [
+    "confluent-kafka>=2.12",
+    "protobuf>=6.30",
+    "jsonpath-ng>=1.7",
+    "cryptography>=44",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.4", "mypy>=1.18", "ruff>=0.13"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kafkaproto"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["kafka: needs a real broker (set KAFKAPROTO_BOOTSTRAP)"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+files = ["src"]
+
+[[tool.mypy.overrides]]
+module = ["confluent_kafka.*", "jsonpath_ng.*", "google.protobuf.*"]
+ignore_missing_imports = true
