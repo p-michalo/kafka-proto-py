@@ -2,6 +2,7 @@
 
 import contextlib
 import datetime as dt
+import ipaddress
 import shutil
 import socket
 import ssl
@@ -58,7 +59,12 @@ def make_server(
         .serial_number(x509.random_serial_number())
         .not_valid_before(now - dt.timedelta(days=1))
         .not_valid_after(now + dt.timedelta(days=30))
-        .add_extension(x509.SubjectAlternativeName([x509.DNSName("localhost")]), critical=False)
+        .add_extension(
+            x509.SubjectAlternativeName(
+                [x509.DNSName("localhost"), x509.IPAddress(ipaddress.IPv4Address("127.0.0.1"))]
+            ),
+            critical=False,
+        )
         .sign(ca_key, hashes.SHA256())
     )
     return key, cert
@@ -230,7 +236,7 @@ def tls_server(tmp_path: Path, ca):
 
 def _consumer(proto, tmp_path: Path, port: int, truststore: str) -> ProtoConsumer:
     s = KafkaSettings(
-        f"localhost:{port}",
+        f"127.0.0.1:{port}",  # not "localhost": a network-less host may not resolve it
         name="app1SiteA",
         security_protocol="SSL",
         truststore_location=truststore,
@@ -247,7 +253,7 @@ def test_untrusted_server_gives_ssl_hint(proto, tmp_path: Path, tls_server: TlsS
     with pytest.raises(ConsumerStartError) as e:
         _consumer(proto, tmp_path, tls_server.port, "other.p12").start(timeout=15)
     text = str(e.value)
-    assert "SSL handshake failed" in text and "does not trust the certificate of localhost:" in text, text
+    assert "SSL handshake failed" in text and "does not trust the certificate of 127.0.0.1:" in text, text
     assert tls_server.handshakes == 0
 
 

@@ -25,6 +25,30 @@ pip install -e ".[dev]"                          # from a clone, with the develo
 pip install dist/kafkaproto-1.0.0-py3-none-any.whl  # a built wheel (python -m build)
 ```
 
+### Air-gapped machines (no internet, no package index)
+
+Build an offline bundle on a machine that has internet access:
+
+```
+python tools/build_offline_bundle.py                    # Windows x64, Python 3.14 installer included
+python tools/build_offline_bundle.py --platform linux   # Linux x86_64 (glibc 2.28+)
+```
+
+The bundle is a `.zip` in `dist/` that holds:
+- `wheelhouse/`: every dependency as a wheel for the target;
+- `vendor/`: the same packages unpacked, for machines where pip may not be used;
+- the Python installer (Windows only);
+- the offline tests;
+- `install.ps1` / `install.sh`;
+- `SHA256SUMS.txt`.
+
+On the target, `install.ps1 -InstallPython` (Windows PowerShell 5.1 or newer) or `install.sh` does the rest:
+1. creates a venv;
+2. runs `pip install --no-index --find-links wheelhouse kafkaproto`, which reads only local files;
+3. runs the offline tests.
+
+See `README-offline.md` inside the bundle.
+
 Requirements:
 - Python 3.14;
 - `confluent-kafka` (librdkafka; wheels include it);
